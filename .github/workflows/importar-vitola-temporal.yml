@@ -78,7 +78,7 @@ jobs:
                 if(route==='vitorooms/pantallas/crm'){
                   await page.locator('.dev img').evaluate(img=>img.decode());
                   assert(await page.locator('.dev img').evaluate(img=>img.naturalWidth>0));
-                  await page.locator('.next').click();
+                  await page.locator('#view .stage .next').click();
                   await page.locator('.dev img').evaluate(img=>img.decode());
                 }
               }
