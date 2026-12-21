@@ -1,0 +1,53 @@
+name: Importar Vitola App
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/importar-vitola-temporal.yml']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruir y verificar ZIP original
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .import-chunks/* > /tmp/Vitola_App.zip
+          echo 'ec1803a4a6fc53807625a455171059456d788016fa8ffd3ee55bd252d8902d2a  /tmp/Vitola_App.zip' | sha256sum -c -
+          python - <<'PY'
+          import zipfile,pathlib,hashlib
+          with zipfile.ZipFile('/tmp/Vitola_App.zip') as z:
+              assert z.testzip() is None
+              files=[n for n in z.namelist() if not n.endswith('/')]
+              assert len(files)==191
+              for n in files:
+                  p=pathlib.PurePosixPath(n)
+                  assert p.parts[0]=='Vitola_App' and '..' not in p.parts
+                  out=pathlib.Path(*p.parts[1:])
+                  assert not out.exists(),str(out)
+                  out.parent.mkdir(parents=True,exist_ok=True)
+                  data=z.read(n)
+                  out.write_bytes(data)
+                  assert out.read_bytes()==data
+              print('Verified 191/191 original files')
+          PY
+          test -f index.html
+          node --check app.js
+          node --check data.js
+          node --check config.js
+          touch .nojekyll
+          git rm -r .import-chunks
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Publicar Vitola App en main (191 archivos originales)'
+          git push origin main
+      - name: Publicar GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
